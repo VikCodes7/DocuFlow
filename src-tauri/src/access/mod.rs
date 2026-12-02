@@ -63,6 +63,25 @@ impl AllowedPaths {
         }
     }
 
+    /// Where an operation on `input` writes its output: the folder the user
+    /// picked, or by default the folder that holds the input. `input` must
+    /// already have passed [`Self::check_input`].
+    ///
+    /// Writing next to a user-selected file is allowed because outputs are
+    /// always new files (`output::write_new_file` never overwrites).
+    pub fn output_dir_for(&self, input: &Path, requested: Option<&Path>) -> CoreResult<PathBuf> {
+        match requested {
+            Some(dir) => self.check_output_dir(dir),
+            None => {
+                let input = self.check_input(input)?;
+                input
+                    .parent()
+                    .map(Path::to_path_buf)
+                    .ok_or(CoreError::PathNotAllowed)
+            }
+        }
+    }
+
     fn lock(&self) -> MutexGuard<'_, Inner> {
         // A poisoned lock only means another thread panicked mid-insert;
         // the sets are still valid.
@@ -117,6 +136,35 @@ mod tests {
         assert!(reg.check_output_dir(dir.path()).is_ok());
         assert_eq!(reg.check_input(dir.path()), Err(CoreError::PathNotAllowed));
         assert!(reg.allow_file(dir.path()).is_err());
+    }
+
+    #[test]
+    fn output_defaults_to_the_input_folder_only_for_selected_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir().unwrap();
+        let picked = dir.path().join("photo.jpg");
+        std::fs::write(&picked, b"x").unwrap();
+        let reg = AllowedPaths::default();
+        let picked = reg.allow_file(&picked).unwrap();
+
+        assert_eq!(
+            reg.output_dir_for(&picked, None).unwrap(),
+            dunce::canonicalize(dir.path()).unwrap()
+        );
+        // An explicit folder must have been picked.
+        assert_eq!(
+            reg.output_dir_for(&picked, Some(other.path())),
+            Err(CoreError::PathNotAllowed)
+        );
+        reg.allow_dir(other.path()).unwrap();
+        assert!(reg.output_dir_for(&picked, Some(other.path())).is_ok());
+        // Unselected inputs don't unlock their folder.
+        let stranger = other.path().join("x.jpg");
+        std::fs::write(&stranger, b"x").unwrap();
+        assert_eq!(
+            reg.output_dir_for(&stranger, None),
+            Err(CoreError::PathNotAllowed)
+        );
     }
 
     #[test]

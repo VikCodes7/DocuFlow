@@ -14,6 +14,22 @@ body,
   height: 100%;
 }
 
+/*
+ * Plain CSS, not `@apply ... dark:...`: in dev, Tailwind writes `dark:`
+ * inside `@apply` as nested CSS, which WebKit only supports from Safari 16.5.
+ * On older macOS the dark text colour was dropped, leaving dark text on dark
+ * backgrounds. Avoid `@apply` with variants in this file.
+ */
 body {
-  @apply bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-900 dark:text-neutral-100;
+  background-color: var(--color-neutral-50);
+  color: var(--color-neutral-900);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background-color: var(--color-neutral-900);
+    color: var(--color-neutral-100);
+  }
 }

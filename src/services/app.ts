@@ -4,7 +4,7 @@ import { commands, type AppInfo, type CoreError, type HistoryEntry } from "../bi
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: CoreError };
 
-function unwrap<T>(res: { status: "ok"; data: T } | { status: "error"; error: CoreError }): Result<T> {
+export function unwrap<T>(res: { status: "ok"; data: T } | { status: "error"; error: CoreError }): Result<T> {
   return res.status === "ok" ? { ok: true, data: res.data } : { ok: false, error: res.error };
 }
 
