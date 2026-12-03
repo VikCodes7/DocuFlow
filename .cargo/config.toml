@@ -1,0 +1,6 @@
+[env]
+# Compile bundled C code (mozjpeg, libwebp, SQLite) for the oldest supported
+# macOS (doc §6.4), matching `bundle.macOS.minimumSystemVersion`. Without
+# this, cc targets the build machine's macOS and the app may not start on
+# older versions. Ignored on Windows.
+MACOSX_DEPLOYMENT_TARGET = "11.0"

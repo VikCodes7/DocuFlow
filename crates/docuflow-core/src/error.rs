@@ -51,6 +51,23 @@ pub enum CoreError {
     #[error("this file format is not supported")]
     UnsupportedFormat,
 
+    /// HEIC/HEIF (iPhone photos). Out of the MVP: HEVC decoders are
+    /// LGPL and patent-encumbered (doc §5.4). Gets its own code so the UI
+    /// can explain how to get a JPEG instead.
+    #[error("HEIC images are not supported yet")]
+    HeicNotSupported,
+
+    /// Camera RAW (CR2, NEF, ARW, DNG, ...). Out of the MVP: capable
+    /// decoders are LGPL, and RAW needs developing, not just decoding.
+    #[error("camera RAW files are not supported")]
+    RawNotSupported,
+
+    #[error("the image is damaged or not a valid image")]
+    ImageMalformed,
+
+    #[error("the image is wider or taller than the output format allows ({max_side} px)")]
+    TooLargeForFormat { max_side: u32 },
+
     #[error("the file or folder was not selected by the user")]
     PathNotAllowed,
 
@@ -84,6 +101,10 @@ impl CoreError {
             Self::ImageTooLarge { .. } => "ImageTooLarge",
             Self::TooManyPages { .. } => "TooManyPages",
             Self::UnsupportedFormat => "UnsupportedFormat",
+            Self::HeicNotSupported => "HeicNotSupported",
+            Self::RawNotSupported => "RawNotSupported",
+            Self::ImageMalformed => "ImageMalformed",
+            Self::TooLargeForFormat { .. } => "TooLargeForFormat",
             Self::PathNotAllowed => "PathNotAllowed",
             Self::Cancelled => "Cancelled",
             Self::InvalidInput { .. } => "InvalidInput",

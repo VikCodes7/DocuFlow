@@ -12,7 +12,12 @@
   },
   "imageTools": {
     "title": "Image tools",
-    "description": "Compress to a target size, resize, and convert images to PDF."
+    "description": "Compress to a target size, resize, and convert images to PDF.",
+    "tools": {
+      "compress": "Compress to size",
+      "resize": "Resize",
+      "toPdf": "Images to PDF"
+    }
   },
   "pdfTools": {
     "title": "PDF tools",
@@ -35,7 +40,152 @@
     }
   },
   "common": {
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "comingSoon": "(coming soon)"
+  },
+  "formats": {
+    "jpeg": "JPEG",
+    "png": "PNG",
+    "webp": "WebP"
+  },
+  "units": {
+    "bytes": "{{value}} B",
+    "kb": "{{value}} KB",
+    "mb": "{{value}} MB",
+    "kbShort": "KB",
+    "mbShort": "MB"
+  },
+  "stages": {
+    "reading": "Reading the image…",
+    "processing": "Preparing…",
+    "encoding": "Encoding…",
+    "writing": "Saving…"
+  },
+  "imageTool": {
+    "loading": "Opening {{name}}…",
+    "empty": {
+      "hint": "Drop a JPEG, PNG or WebP image anywhere in this window, or choose one.",
+      "choose": "Choose image…",
+      "private": "Your image is processed on this device and never uploaded."
+    },
+    "details": "{{width}} × {{height}} · {{format}} · {{size}}",
+    "change": "Change image",
+    "waiting": "Waiting to start…",
+    "cancelling": "Cancelling…",
+    "output": {
+      "label": "Save to",
+      "sameFolder": "Same folder as the original",
+      "choose": "Choose folder…",
+      "useSame": "Use original folder"
+    },
+    "result": {
+      "savedAs": "Saved as {{name}}",
+      "open": "Open",
+      "reveal": "Show in folder"
+    },
+    "preview": {
+      "original": "Original",
+      "note": "Previews are scaled down. Open the file to see it at full size."
+    }
+  },
+  "compress": {
+    "empty": {
+      "title": "Choose an image to compress"
+    },
+    "target": {
+      "label": "Maximum file size",
+      "unit": "Unit",
+      "presets": "Common sizes",
+      "invalid": "Enter a size above zero.",
+      "help": "Compression changes the file size, not the dimensions. The image stays {{width}} × {{height}} pixels.",
+      "alreadySmaller": "This image is already {{size}}, which is under that size. DocuFlow will still remove hidden metadata such as location, and won't make it larger.",
+      "helpResized": "The image will be resized to {{width}} × {{height}} pixels, then compressed."
+    },
+    "format": {
+      "label": "Format",
+      "jpeg": "Opens everywhere. Best for photos.",
+      "webp": "Smaller files at the same quality. Works in modern browsers and apps.",
+      "transparency": "This image has transparent areas. JPEG can't store transparency, so they'll become white. Choose WebP to keep them."
+    },
+    "output": {
+      "note": "The original is never changed. The new file gets “-compressed” added to its name."
+    },
+    "submit": "Compress",
+    "progress": "Compression progress",
+    "cancelled": "Compression cancelled. Nothing was saved.",
+    "unreachable": {
+      "title": "This image can't get that small",
+      "body": "Even at the lowest quality DocuFlow allows, it's {{size}}.",
+      "useSmallest": "Compress to {{size}} instead",
+      "tryWebp": "Try WebP",
+      "resizeHint": "Making the image smaller in pixels also makes the file much smaller.",
+      "resize": "Resize to {{width}} × {{height}} and compress"
+    },
+    "result": {
+      "saved": "Done. The new file is {{percent}}% smaller.",
+      "notSmaller": "Done. The image was already well compressed, so it couldn't be made smaller.",
+      "sizes": "{{before}} → {{after}} · quality {{quality}}",
+      "again": "Change settings",
+      "new": "Compress another image"
+    },
+    "preview": {
+      "compressed": "Compressed"
+    },
+    "stages": {
+      "encoding": "Finding the best quality that fits…"
+    },
+    "resized": {
+      "label": "Resizing to {{width}} × {{height}} first",
+      "remove": "Keep original dimensions"
+    }
+  },
+  "resize": {
+    "empty": {
+      "title": "Choose an image to resize"
+    },
+    "mode": {
+      "label": "Resize by",
+      "pixels": "Pixels",
+      "percent": "Percentage"
+    },
+    "width": "Width",
+    "height": "Height",
+    "pixelsUnit": "px",
+    "percent": "Percentage of original size",
+    "percentPresets": "Common percentages",
+    "keepAspect": "Keep aspect ratio",
+    "summary": "{{fromWidth}} × {{fromHeight}} → {{toWidth}} × {{toHeight}} pixels",
+    "invalid": {
+      "pixels": "Enter a whole number of pixels, 1 or more.",
+      "percent": "Enter a percentage above zero."
+    },
+    "problem": {
+      "tooManyPixels": "That's more than 100 megapixels, which is too large to process safely.",
+      "tooLargeForFormat": "{{format}} images can be at most {{max}} pixels wide or tall."
+    },
+    "enlarging": "Enlarging can't add detail, so the image may look soft.",
+    "sameSize": "That's the current size. The image will only be re-saved without its hidden metadata.",
+    "help": "Resizing changes the dimensions. The file is saved as {{format}}; to reach a file size, use Compress to size.",
+    "output": {
+      "note": "The original is never changed. The new file gets “-resized” added to its name."
+    },
+    "submit": "Resize",
+    "progress": "Resize progress",
+    "stages": {
+      "processing": "Resizing…"
+    },
+    "cancelled": "Resizing cancelled. Nothing was saved.",
+    "result": {
+      "done": "Done. The image is now {{width}} × {{height}} pixels.",
+      "sizes": "{{before}} → {{after}}",
+      "again": "Change settings",
+      "new": "Resize another image",
+      "compress": "Compress this to a file size"
+    },
+    "preview": {
+      "resized": "Resized"
+    }
   },
   "errors": {
     "PdfEncrypted": "This PDF is password-protected. Password-protected PDFs aren't supported yet.",
@@ -45,6 +195,10 @@
     "ImageTooLarge": "This image has too many pixels to process safely.",
     "TooManyPages": "This PDF has too many pages to process.",
     "UnsupportedFormat": "This file format isn't supported.",
+    "HeicNotSupported": "HEIC photos aren't supported yet. On your iPhone, go to Settings → Camera → Formats and choose Most Compatible, or export the photo as JPEG.",
+    "RawNotSupported": "Camera RAW files aren't supported. Export a JPEG from your camera or photo app first.",
+    "ImageMalformed": "This image is damaged or isn't a valid image.",
+    "TooLargeForFormat": "This image is too wide or tall for the chosen format. Try JPEG, or resize it first.",
     "PathNotAllowed": "DocuFlow can only use files and folders you've selected. Please select it again.",
     "Cancelled": "The operation was cancelled.",
     "InvalidInput": "Something about the input isn't valid.",

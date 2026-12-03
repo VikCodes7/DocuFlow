@@ -2,6 +2,8 @@
 //! through the job queue. Every command is listed in `crate::specta_builder`
 //! so its TypeScript binding is generated (AD-2).
 
+pub mod images;
+
 use std::path::{Path, PathBuf};
 
 use docuflow_core::{CoreError, CoreResult};
@@ -152,6 +154,27 @@ pub fn list_history(history: State<'_, History>) -> CoreResult<Vec<HistoryEntry>
 #[specta::specta]
 pub fn clear_history(history: State<'_, History>) -> CoreResult<()> {
     history.clear()
+}
+
+/// Opens a file with its default app. Only files the user selected or that
+/// DocuFlow created this session can be opened (AD-6).
+#[tauri::command]
+#[specta::specta]
+pub fn open_file(app: AppHandle, path: String) -> CoreResult<()> {
+    let path = app.state::<AllowedPaths>().check_input(Path::new(&path))?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|_| CoreError::Internal)
+}
+
+/// Shows a file selected in Finder / Explorer. Same rules as `open_file`.
+#[tauri::command]
+#[specta::specta]
+pub fn reveal_file(app: AppHandle, path: String) -> CoreResult<()> {
+    let path = app.state::<AllowedPaths>().check_input(Path::new(&path))?;
+    app.opener()
+        .reveal_item_in_dir(path)
+        .map_err(|_| CoreError::Internal)
 }
 
 /// Opens the local log folder in Finder / Explorer, for support requests.

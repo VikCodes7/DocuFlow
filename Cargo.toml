@@ -19,6 +19,7 @@ specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 specta-typescript = "=0.0.15"
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 tracing = "0.1"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 tempfile = "3"
 
 [workspace.lints.rust]
@@ -27,6 +28,12 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 dbg_macro = "warn"
 todo = "warn"
+
+# Optimise dependencies (image codecs, mozjpeg, libwebp) even in dev builds:
+# unoptimised encoders make `tauri dev` and `cargo test` many times slower.
+# Our own crates stay unoptimised for fast rebuilds.
+[profile.dev.package."*"]
+opt-level = 3
 
 [profile.release]
 opt-level = 3

@@ -205,7 +205,7 @@ All licenses below are permissive: MIT, Apache-2.0, BSD, Zlib, IJG or public dom
 | WebP encode | **`webp`** (libwebp) | MIT/Apache-2.0 + BSD-3-Clause | Lossy and lossless WebP |
 | PNG optimize | **`oxipng`** | MIT | Lossless PNG size reduction |
 | PNG palette reduction | **`color_quant`** or **`exoquant`** | MIT | Lossy PNG reduction without GPL code |
-| EXIF | **`kamadak-exif`** | BSD-2-Clause | Read orientation |
+| EXIF | **`image`** (built in) | MIT / Apache-2.0 | Reads EXIF orientation itself (`ImageDecoder::orientation`), so `kamadak-exif` isn't needed |
 | PDF manipulation | **`lopdf`** | MIT | Merge, split, reorder/remove pages, compress, image-to-PDF |
 | PDF rendering | **`pdfium-render`** + PDFium binaries from `bblanchon/pdfium-binaries` | MIT/Apache-2.0 + BSD-3-Clause/Apache-2.0 | Thumbnails and previews |
 | Local history | **`rusqlite`** (`bundled` feature) | MIT + SQLite public domain | Job metadata |
@@ -356,7 +356,7 @@ These decisions are **accepted** for implementation. Revisit one only if the pro
 | **AD-3** | One error model with stable codes | `docuflow-core` defines a `CoreError` enum (`thiserror`). Each variant serializes as `{ code, details }` with a stable `code` (e.g. `PdfEncrypted`, `PdfMalformed`, `TargetUnreachable`, `FileTooLarge`, `ImageTooLarge`, `UnsupportedFormat`, `PathNotAllowed`, `Cancelled`, `Io`). React maps each code to a translated, user-facing message. | Every feature depends on it; changing it later touches everything. Stable codes also keep error messages free of file contents. |
 | **AD-4** | Job model | Every operation is a job: `start*` returns a `jobId`; progress streams over a Tauri `Channel` (`{ jobId, percent, stage }`); `cancelJob(jobId)` sets a cancel token that `docuflow-core` checks between steps. **One heavy job at a time**; others queue (FIFO). Thumbnail rendering runs separately on the PDFium thread. | Progress, cancellation and future batch processing all build on this. One job at a time keeps peak memory predictable. |
 | **AD-5** | Safe output writing | Write to a temp file **in the destination folder** (`.docuflow-<random>.tmp`), flush and sync it, then rename it to the final name. On failure or cancellation, delete the temp file. If the name exists, add ` (1)`, ` (2)`, …, so nothing is ever overwritten. Default names: `<name>-compressed`, `<name>-resized`, `<name>-merged`, `<name>-organized`, `<name>-page-<n>`. | A crash or cancel never leaves a half-written file, and originals are never overwritten. A temp file in the same folder makes the rename reliable on both OSes. |
-| **AD-6** | File access security | The frontend gets **no** `fs` or `dialog` permission (`core:default` only). File and folder pickers are opened **from Rust** (`pick_input_files`, `pick_output_folder`), and dropped files are captured by a Rust window event, so every path enters through Rust. Rust keeps an **allowed-path registry** for the session: files the user picked through the dialog or dropped onto the window, and folders chosen as output destinations. Every command checks its paths against the registry (after resolving them to canonical absolute paths) and returns `PathNotAllowed` otherwise. The asset protocol scope is limited to the app's temp/preview folder. | Tauri capabilities don't restrict the app's own Rust code. The registry is what actually limits DocuFlow to user-selected files. |
+| **AD-6** | File access security | The frontend gets **no** `fs` or `dialog` permission (`core:default` only). File and folder pickers are opened **from Rust** (`pick_input_files`, `pick_output_folder`), and dropped files are captured by a Rust window event, so every path enters through Rust. Rust keeps an **allowed-path registry** for the session: files the user picked through the dialog or dropped onto the window, and folders chosen as output destinations. By default an output is saved in the folder of its (selected) input file; this is safe because outputs are always new files (AD-5). Every command checks its paths against the registry (after resolving them to canonical absolute paths) and returns `PathNotAllowed` otherwise. The asset protocol scope is limited to the app's temp/preview folder. | Tauri capabilities don't restrict the app's own Rust code. The registry is what actually limits DocuFlow to user-selected files. |
 | **AD-7** | Input limits | Defaults (tune in the proof of concept): images up to **100 MP** and **200 MB**; PDFs up to **500 MB** and **2,000 pages**. Enforced in `docuflow-core/limits.rs` and through `image`'s `Limits` before decoding. Exceeding a limit returns `ImageTooLarge`/`FileTooLarge` with a clear message. | Protects against crafted "decompression bomb" files and out-of-memory crashes. |
 | **AD-8** | Versioned history schema | `rusqlite_migration` with numbered migrations from day one. Schema v1: `jobs(id, operation, created_at, status, source_names, output_paths, input_bytes, output_bytes)`. **Clear history** runs `DELETE FROM jobs` followed by `VACUUM`, so cleared records are not left in the database file. | Adding versioning after users already have a database is messy. `VACUUM` keeps the privacy promise of clearing. |
 | **AD-9** | Privacy-safe logging | `tracing` + `tracing-appender` writes to a local log file in the app's log folder, rotated daily with the last 7 files kept (`tracing-appender` has no size-based rotation, so there is no hard 5 MB cap; the default level is `info`, overridable with `DOCUFLOW_LOG`). A redaction layer replaces file paths and names with placeholders (`<file:1>`); no document content is ever logged. Logs never leave the device; there's an "Open log folder" action for support. | The privacy promise covers logs too, so the rule exists before anyone writes a log line. |
@@ -378,23 +378,23 @@ These decisions are **accepted** for implementation. Revisit one only if the pro
 
 ### 7.1 Processing flow
 
-1. Decode with `image`; read orientation with `kamadak-exif` and apply it.
-2. Convert to an 8-bit RGB/RGBA buffer.
-3. Resize with `fast_image_resize` (Lanczos3 for downscaling) if requested.
-4. Encode:
+1. Decode with `image`, which also reads the EXIF orientation; apply it. Keep the ICC colour profile (only if its colour space matches the output) and drop all other metadata.
+2. Resize with `fast_image_resize` if requested: Lanczos3 for shrinking and enlarging, filtered in premultiplied alpha (no dark fringes on transparent edges). The pixel format is kept, so 16-bit and transparent images stay that way. Implemented in `docuflow-core/src/images/resize.rs`; resizing a 24 MP image takes 20–110 ms on an M2.
+3. Encode (JPEG and WebP are converted to 8-bit RGB/RGBA first):
    - JPEG with `mozjpeg` (progressive, optimized Huffman tables)
    - WebP with `webp`
-   - PNG with `image`, then `oxipng`; palette reduction with `color_quant`/`exoquant` when a lossy PNG is allowed
-5. Write to the user-chosen path. Metadata is dropped, because re-encoding doesn't copy EXIF/GPS.
+   - PNG with `image`: default compression up to 12 MP, fast compression above (default costs ~0.2 s per megapixel; fast is under a second at any size but ~35% larger). Later: `oxipng`, and palette reduction with `color_quant`/`exoquant` when a lossy PNG is allowed.
+   - **Resize** saves in the original format, JPEG and WebP at quality 90, so resizing doesn't visibly cost quality. To reach a file size, the user hands the result to Compress ("Compress this to a file size").
+4. Write to the user-chosen path. Metadata is dropped, because re-encoding doesn't copy EXIF/GPS.
 
 ### 7.2 Target-size algorithm
 
 1. Normalize orientation; keep dimensions fixed unless the user asked for a resize.
-2. **For large images (over ~8 MP):** estimate quality on a downscaled copy to narrow the search range.
+2. **For large images (over 3 MP):** predict the quality by searching on a ~1 MP mosaic of 128 px tiles taken across the image (a downscaled copy would misjudge detail), then verify on the full image starting from the prediction and its neighbours, stepping outward 1, 2, 4… if it was off. Implemented in `docuflow-core/src/images/compress.rs`; a 12 MP image takes about 1–2 s on an M2.
 3. **Binary search** quality in the range `[quality_floor, 95]`, encoding **in memory** (about 6–7 encodes; no temp files).
 4. Optionally encode candidates in parallel with `rayon`.
 5. Pick the highest quality whose size is ≤ the target.
-6. If even `quality_floor` is too large, stop and offer: resize, switch to WebP, or accept a larger file.
+6. If even `quality_floor` is too large, stop and offer: resize, switch to WebP, or accept a larger file. The suggested resize assumes size grows with the pixel count: each side is scaled by `sqrt(target / smallest)`, less a 10% margin. `compress_image` then resizes in memory before searching, so only one file is written.
 7. Show the actual size and a preview.
 
 Don't treat PNG "quality" as equivalent to JPEG quality. A PNG target uses lossless optimization first, then palette reduction (if allowed), then suggests a format change.
@@ -700,8 +700,8 @@ Lock in the libraries after reviewing size, startup, memory, speed, fidelity, li
 - Architecture decisions AD-1 to AD-10: accepted.
 
 **Still open** (none block starting implementation):
-1. Are JPEG/PNG/WebP enough for the MVP? (Assumed yes; HEIC is excluded for licensing and patent reasons.)
-2. Should upscaling be allowed? (Assumed yes for percentage resize, with a warning.)
+1. Are JPEG/PNG/WebP enough for the MVP? (Decided yes. HEIC is excluded for licensing and patent reasons, camera RAW because capable decoders are LGPL and RAW needs developing, not just decoding. Both get a dedicated error, `HeicNotSupported` / `RawNotSupported`, with advice on getting a JPEG; see §18.)
+2. Should upscaling be allowed? (Decided yes, by percentage or pixels, with a warning that enlarging can't add detail. Outputs must stay within 100 MP and the format's maximum side.)
 3. Are Low/Medium/High presets acceptable when some PDFs can't shrink? (Assumed yes; the original is kept and the user is told.)
 4. Can page rotation and insertion wait until after the MVP? (Assumed yes.)
 5. Must the installer work fully offline, or is offline use after installation enough? (Assumed the latter; the default WebView2 bootstrapper.)
@@ -716,6 +716,7 @@ Lock in the libraries after reviewing size, startup, memory, speed, fidelity, li
 | PDF page rotation, insertion | PDF engine (`lopdf`) + the existing Organize pages grid |
 | PDF password tools | PDF engine |
 | Batch processing | Job queue (application layer) |
+| HEIC and camera RAW input | Use the **OS decoders** instead of bundling a codec: ImageIO on macOS; WIC on Windows, which needs Microsoft's HEIF + HEVC extensions (HEVC may be a paid Store add-on) or the free Raw Image Extension. The OS vendor holds the codec licences. Detect a missing extension and explain how to get it. Output stays JPEG/WebP. HEIC first (far more users). |
 | More image formats (AVIF, TIFF) | Image engine; check each codec's license first |
 | Auto-update | `tauri-plugin-updater` (opt-in) |
 | Mobile app | Tauri 2 mobile targets, reusing the Rust processing crates |
@@ -734,7 +735,6 @@ Lock in the libraries after reviewing size, startup, memory, speed, fidelity, li
 - `mozjpeg` — https://crates.io/crates/mozjpeg
 - `webp` — https://crates.io/crates/webp
 - `oxipng` — https://crates.io/crates/oxipng
-- `kamadak-exif` — https://crates.io/crates/kamadak-exif
 - `lopdf` — https://crates.io/crates/lopdf
 - `pdfium-render` — https://crates.io/crates/pdfium-render
 - PDFium prebuilt binaries — https://github.com/bblanchon/pdfium-binaries

@@ -6,6 +6,7 @@ pub mod commands;
 pub mod jobs;
 pub mod logging;
 pub mod output;
+pub mod previews;
 pub mod storage;
 
 use std::path::PathBuf;
@@ -17,6 +18,7 @@ use tauri_specta::{Builder, ErrorHandlingMode, Event, collect_commands, collect_
 use crate::access::AllowedPaths;
 use crate::commands::FilesDropped;
 use crate::jobs::JobManager;
+use crate::previews::Previews;
 use crate::storage::History;
 
 /// Folder (inside the app cache) that previews are written to. It is the
@@ -35,6 +37,11 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::list_history,
             commands::clear_history,
             commands::open_log_folder,
+            commands::open_file,
+            commands::reveal_file,
+            commands::images::inspect_image,
+            commands::images::compress_image,
+            commands::images::resize_image,
         ])
         .events(collect_events![FilesDropped])
         // Commands resolve to `{ status: "ok", data } | { status: "error", error: CoreError }`.
@@ -81,8 +88,7 @@ pub fn run() {
 
             // Previews never outlive a session.
             let previews = app.path().app_cache_dir()?.join(PREVIEW_DIR);
-            let _ = std::fs::remove_dir_all(&previews);
-            std::fs::create_dir_all(&previews)?;
+            app.manage(Previews::reset(previews)?);
 
             Ok(())
         })

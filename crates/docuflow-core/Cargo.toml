@@ -7,17 +7,23 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+fast_image_resize = { version = "6.2.0", features = ["image", "rayon"] }
+image.workspace = true
+mozjpeg = "0.10.13"
+rayon = "1.12"
 serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
 thiserror.workspace = true
+webp = { version = "0.3.1", default-features = false }
 
-# Added as each feature is implemented (see DocuFlow_Technical_Foundation_v3.md §5.1):
-#   image, fast_image_resize, mozjpeg, webp, oxipng, color_quant, kamadak-exif,
-#   lopdf, pdfium-render, rayon
+# Still to add with their features (DocuFlow_Technical_Foundation_v3.md §5.1):
+#   oxipng, color_quant, lopdf, pdfium-render.
+# EXIF orientation comes from `image` itself, so kamadak-exif isn't needed.
 
 [dev-dependencies]
 serde_json.workspace = true
+tempfile = "3"
 
 [lints]
 workspace = true
