@@ -42,6 +42,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::images::inspect_image,
             commands::images::compress_image,
             commands::images::resize_image,
+            commands::images::images_to_pdf,
         ])
         .events(collect_events![FilesDropped])
         // Commands resolve to `{ status: "ok", data } | { status: "error", error: CoreError }`.

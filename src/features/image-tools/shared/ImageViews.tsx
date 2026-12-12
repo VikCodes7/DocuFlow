@@ -2,17 +2,23 @@
 // from the tool's own i18n block (`ns`), e.g. `compress.empty.title`.
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { CoreError, InputFormat, OutputFormat, Stage } from "../../../bindings";
+import type { CoreError, InputFormat, OutputFormat, Progress, Stage } from "../../../bindings";
 import { Button } from "../../../components/Button";
 import { formatBytes } from "../../../lib/format";
 import { errorMessage } from "../../../services/errors";
 import { type ImageDetails, openFile, previewUrl, revealFile } from "../../../services/images";
-import type { RunningStep } from "./useImageTool";
 
 type T = ReturnType<typeof useTranslation>["t"];
 
 /** The tool whose i18n block supplies per-tool text. */
-export type ToolNs = "compress" | "resize";
+export type ToolNs = "compress" | "resize" | "toPdf";
+
+/** What the progress view needs from a running job. */
+export interface RunningJob {
+  jobId: number | null;
+  progress: Progress | null;
+  cancelling: boolean;
+}
 
 /** "4032 × 3024 · JPEG · 3.2 MB" */
 export function describe(
@@ -31,14 +37,17 @@ export function describeDetails(t: T, details: ImageDetails): string {
   return describe(t, { ...details.info, sizeBytes: details.sizeBytes });
 }
 
-export function EmptyState({ ns, onChoose }: { ns: ToolNs; onChoose: () => void }) {
+/** `multiple` words the hint and button for choosing several images. */
+export function EmptyState({ ns, multiple = false, onChoose }: { ns: ToolNs; multiple?: boolean; onChoose: () => void }) {
   const { t } = useTranslation();
   return (
     <div className="rounded-xl border-2 border-dashed border-neutral-300 p-10 text-center dark:border-neutral-700">
       <h2 className="text-lg font-medium">{t(`${ns}.empty.title`)}</h2>
-      <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{t("imageTool.empty.hint")}</p>
+      <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+        {multiple ? t("imageTool.empty.hintMultiple") : t("imageTool.empty.hint")}
+      </p>
       <Button variant="primary" className="mt-4" onClick={onChoose}>
-        {t("imageTool.empty.choose")}
+        {multiple ? t("imageTool.empty.chooseMultiple") : t("imageTool.empty.choose")}
       </Button>
       <p className="mt-4 text-xs text-neutral-500">{t("imageTool.empty.private")}</p>
     </div>
@@ -85,7 +94,7 @@ export function RunningView({
   onCancel,
 }: {
   ns: ToolNs;
-  step: RunningStep;
+  step: RunningJob;
   /** A tool's own wording for some stages, e.g. "Resizing…" for `processing`. */
   stageLabels?: Partial<Record<Stage, string>>;
   onCancel: () => void;
@@ -204,11 +213,14 @@ function Preview({ label, src, caption }: { label: string; src: string | null; c
 export function OutputFolder({
   ns,
   outputDir,
+  sameFolderLabel,
   onChoose,
   onUseSame,
 }: {
   ns: ToolNs;
   outputDir: string | null;
+  /** Replaces "Same folder as the original". */
+  sameFolderLabel?: string;
   onChoose: () => void;
   onUseSame: () => void;
 }) {
@@ -218,7 +230,7 @@ export function OutputFolder({
       <p className="text-sm font-medium">{t("imageTool.output.label")}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <span className="min-w-0 truncate text-neutral-700 dark:text-neutral-300" title={outputDir ?? undefined}>
-          {outputDir ?? t("imageTool.output.sameFolder")}
+          {outputDir ?? sameFolderLabel ?? t("imageTool.output.sameFolder")}
         </span>
         <Button onClick={onChoose}>{t("imageTool.output.choose")}</Button>
         {outputDir && <Button onClick={onUseSame}>{t("imageTool.output.useSame")}</Button>}

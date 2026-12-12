@@ -12,7 +12,7 @@
   },
   "imageTools": {
     "title": "Image tools",
-    "description": "Compress to a target size, resize, and convert images to PDF.",
+    "description": "Compress to a target size, resize, and turn images into a PDF.",
     "tools": {
       "compress": "Compress to size",
       "resize": "Resize",
@@ -67,7 +67,9 @@
     "empty": {
       "hint": "Drop a JPEG, PNG or WebP image anywhere in this window, or choose one.",
       "choose": "Choose image…",
-      "private": "Your image is processed on this device and never uploaded."
+      "private": "Your image is processed on this device and never uploaded.",
+      "hintMultiple": "Drop JPEG, PNG or WebP images anywhere in this window, or choose them.",
+      "chooseMultiple": "Choose images…"
     },
     "details": "{{width}} × {{height}} · {{format}} · {{size}}",
     "change": "Change image",
@@ -185,6 +187,70 @@
     },
     "preview": {
       "resized": "Resized"
+    }
+  },
+  "toPdf": {
+    "empty": {
+      "title": "Choose images to combine into a PDF"
+    },
+    "count_one": "{{count}} page",
+    "count_other": "{{count}} pages",
+    "add": "Add images…",
+    "clear": "Remove all",
+    "reorderHint": "Each image becomes one page, in this order. Drag the handles or use the arrows to reorder.",
+    "listLabel": "Pages, in order",
+    "page": "Page {{page}}",
+    "itemDetails": "{{width}} × {{height}} · {{format}} · {{size}}",
+    "reading": "Reading…",
+    "drag": "Drag to reorder {{name}}",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "remove": "Remove {{name}}",
+    "announce": {
+      "instructions": "To reorder, press Space or Enter to pick up a page, use the arrow keys to move it, then press Space or Enter to drop it, or Escape to cancel.",
+      "start": "Picked up {{name}}, page {{page}}.",
+      "over": "{{name}} moved to page {{page}}.",
+      "end": "{{name}} dropped on page {{page}}.",
+      "cancel": "Reordering cancelled. {{name}} stays on page {{page}}."
+    },
+    "rejected": {
+      "title_one": "{{count}} file couldn't be added",
+      "title_other": "{{count}} files couldn't be added",
+      "dismiss": "Dismiss"
+    },
+    "name": {
+      "label": "File name",
+      "empty": "Enter a file name.",
+      "invalidChars": "A file name can't contain any of these: / \\ : * ? \" < > |",
+      "reserved": "Windows reserves this name. Please choose another.",
+      "tooLong": "Use 200 characters or fewer."
+    },
+    "pageSize": "Each page is sized to its image. JPEG photos are added without re-compression, so they keep their full quality.",
+    "output": {
+      "sameFolder": "Same folder as the first image",
+      "note": "Your images are never changed. If a file with this name already exists, a number is added."
+    },
+    "submit_one": "Create PDF ({{count}} page)",
+    "submit_other": "Create PDF ({{count}} pages)",
+    "waitReading": "Reading images…",
+    "progress": "PDF progress",
+    "stages": {
+      "processing": "Adding images…",
+      "writing": "Saving the PDF…"
+    },
+    "cancelled": "Cancelled. No PDF was saved.",
+    "result": {
+      "done_one": "Done. Created a PDF with {{count}} page.",
+      "done_other": "Done. Created a PDF with {{count}} pages.",
+      "sizes": "Images {{before}} → PDF {{after}}",
+      "kept_one": "{{count}} JPEG photo was added without re-compression.",
+      "kept_other": "{{count}} JPEG photos were added without re-compression.",
+      "again": "Change images",
+      "new": "Make another PDF"
+    },
+    "errors": {
+      "TooManyPages": "A PDF can have at most {{limit}} pages here. Split the images into several PDFs.",
+      "FileTooLarge": "Together these images are too large for one PDF (the limit is {{limit}}). Split them into several PDFs."
     }
   },
   "errors": {

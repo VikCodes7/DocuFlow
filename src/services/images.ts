@@ -6,6 +6,8 @@ import {
   type CompressImageRequest_Deserialize,
   type CompressImageResult_Serialize,
   type ImageDetails_Serialize,
+  type ImagesToPdfRequest_Deserialize,
+  type ImagesToPdfResult,
   type JobEvent,
   type ResizeImageRequest_Deserialize,
   type ResizeImageResult_Serialize,
@@ -18,6 +20,11 @@ export type CompressRequest = CompressImageRequest_Deserialize;
 export type CompressResult = CompressImageResult_Serialize;
 export type ResizeRequest = ResizeImageRequest_Deserialize;
 export type ResizeResult = ResizeImageResult_Serialize;
+export type PdfRequest = ImagesToPdfRequest_Deserialize;
+export type PdfResult = ImagesToPdfResult;
+
+/** Long edge of list thumbnails, in pixels (2× for high-DPI screens). */
+export const THUMBNAIL_SIZE = 160;
 
 /** Opens the native picker for one image. `null` if the user cancelled. */
 export async function pickImage(): Promise<Result<SelectedFile | null>> {
@@ -25,12 +32,18 @@ export async function pickImage(): Promise<Result<SelectedFile | null>> {
   return res.ok ? { ok: true, data: res.data[0] ?? null } : res;
 }
 
+/** Opens the native picker for several images. Empty if the user cancelled. */
+export async function pickImages(): Promise<Result<SelectedFile[]>> {
+  return unwrap(await commands.pickInputFiles("image", true));
+}
+
 export async function pickOutputFolder(): Promise<Result<string | null>> {
   return unwrap(await commands.pickOutputFolder());
 }
 
-export async function inspectImage(path: string): Promise<Result<ImageDetails>> {
-  return unwrap(await commands.inspectImage(path));
+/** Details and a preview; `previewMaxSide` asks for a smaller one (e.g. a thumbnail). */
+export async function inspectImage(path: string, previewMaxSide?: number): Promise<Result<ImageDetails>> {
+  return unwrap(await commands.inspectImage(path, previewMaxSide ?? null));
 }
 
 /** Runs a compression job; `onEvent` receives the job id and progress. */
@@ -49,6 +62,12 @@ export async function resizeImage(
 ): Promise<Result<ResizeResult>> {
   const channel = new Channel<JobEvent>(onEvent);
   return unwrap(await commands.resizeImage(request, channel));
+}
+
+/** Builds a PDF from images in the given order; `onEvent` receives the job id and progress. */
+export async function imagesToPdf(request: PdfRequest, onEvent: (event: JobEvent) => void): Promise<Result<PdfResult>> {
+  const channel = new Channel<JobEvent>(onEvent);
+  return unwrap(await commands.imagesToPdf(request, channel));
 }
 
 export async function cancelJob(jobId: number): Promise<boolean> {
