@@ -31,8 +31,11 @@ export const commands = {
 	openFile: (path: string, options?: InvokeOptions) => typedError<null, CoreError>(__TAURI_INVOKE("open_file", { path }, options)),
 	/**  Shows a file selected in Finder / Explorer. Same rules as `open_file`. */
 	revealFile: (path: string, options?: InvokeOptions) => typedError<null, CoreError>(__TAURI_INVOKE("reveal_file", { path }, options)),
-	/**  Reads an image's details and renders its "before" preview. */
-	inspectImage: (path: string, options?: InvokeOptions) => typedError<ImageDetails_Serialize, CoreError>(__TAURI_INVOKE("inspect_image", { path }, options)),
+	/**
+	 *  Reads an image's details and renders its "before" preview, with a long
+	 *  edge of at most `previewMaxSide` pixels (64–2048; default 2048).
+	 */
+	inspectImage: (path: string, previewMaxSide: number | null, options?: InvokeOptions) => typedError<ImageDetails_Serialize, CoreError>(__TAURI_INVOKE("inspect_image", { path, previewMaxSide }, options)),
 	/**
 	 *  Compresses one image to at most `targetBytes`. Progress and the job id
 	 *  (for `cancelJob`) arrive on `events`.
@@ -40,6 +43,8 @@ export const commands = {
 	compressImage: (request: CompressImageRequest_Deserialize, events: Channel<JobEvent>, options?: InvokeOptions) => typedError<CompressImageResult_Serialize, CoreError>(__TAURI_INVOKE("compress_image", { request, events }, options)),
 	/**  Resizes one image to exactly `size`, keeping its format. */
 	resizeImage: (request: ResizeImageRequest_Deserialize, events: Channel<JobEvent>, options?: InvokeOptions) => typedError<ResizeImageResult_Serialize, CoreError>(__TAURI_INVOKE("resize_image", { request, events }, options)),
+	/**  Combines images into one PDF, one page per image in the order given. */
+	imagesToPdf: (request: ImagesToPdfRequest_Deserialize, events: Channel<JobEvent>, options?: InvokeOptions) => typedError<ImagesToPdfResult, CoreError>(__TAURI_INVOKE("images_to_pdf", { request, events }, options)),
 };
 
 /** Events */
@@ -212,6 +217,43 @@ export type ImageInfo = {
 	width: number,
 	height: number,
 	hasAlpha: boolean,
+};
+
+export type ImagesToPdfRequest = ImagesToPdfRequest_Serialize | ImagesToPdfRequest_Deserialize;
+
+export type ImagesToPdfRequest_Deserialize = {
+	/**  Paths from `pickInputFiles` or the `filesDropped` event, in page order. */
+	inputPaths: string[],
+	/**  A folder from `pickOutputFolder`; `null` saves next to the first image. */
+	outputDir?: string | null,
+	/**
+	 *  File name without a folder; `.pdf` is added if missing. `null` uses
+	 *  the first image's name.
+	 */
+	outputName?: string | null,
+};
+
+export type ImagesToPdfRequest_Serialize = {
+	/**  Paths from `pickInputFiles` or the `filesDropped` event, in page order. */
+	inputPaths: string[],
+	/**  A folder from `pickOutputFolder`; `null` saves next to the first image. */
+	outputDir: string | null,
+	/**
+	 *  File name without a folder; `.pdf` is added if missing. `null` uses
+	 *  the first image's name.
+	 */
+	outputName: string | null,
+};
+
+export type ImagesToPdfResult = {
+	outputPath: string,
+	outputName: string,
+	pageCount: number,
+	/**  Pages whose JPEG was stored as-is, without re-compression. */
+	jpegsKept: number,
+	/**  Total size of the images. */
+	inputBytes: number,
+	outputBytes: number,
 };
 
 /**  Formats DocuFlow can read. */

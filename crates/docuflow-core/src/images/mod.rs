@@ -25,8 +25,9 @@ pub use compress::{
     CompressOptions, Compressed, QUALITY_CEILING, QUALITY_FLOOR, compress_to_target,
 };
 pub use decode::{Decoded, decode_bytes, decode_file};
+pub(crate) use encode::is_opaque;
 pub use encode::{Layout, Prepared, encode, max_side, prepare};
-pub use preview::{PREVIEW_MAX_SIDE, preview_jpeg};
+pub use preview::{PREVIEW_MAX_SIDE, preview_jpeg, preview_jpeg_sized};
 pub use resize::{
     Dimensions, RESIZE_QUALITY, check_dimensions, encode_original_format, max_side_for, resize,
 };

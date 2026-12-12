@@ -138,7 +138,7 @@ fn encode_webp(p: &Prepared, quality: u8) -> CoreResult<Vec<u8>> {
     })
 }
 
-fn is_opaque(image: &DynamicImage) -> bool {
+pub(crate) fn is_opaque(image: &DynamicImage) -> bool {
     match image {
         DynamicImage::ImageLumaA8(i) => i.pixels().all(|p| p.0[1] == u8::MAX),
         DynamicImage::ImageRgba8(i) => i.pixels().all(|p| p.0[3] == u8::MAX),

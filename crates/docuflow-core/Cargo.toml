@@ -8,7 +8,9 @@ publish.workspace = true
 
 [dependencies]
 fast_image_resize = { version = "6.2.0", features = ["image", "rayon"] }
+flate2 = "1.1"
 image.workspace = true
+lopdf = { version = "0.47.0", default-features = false }
 mozjpeg = "0.10.13"
 rayon = "1.12"
 serde.workspace = true

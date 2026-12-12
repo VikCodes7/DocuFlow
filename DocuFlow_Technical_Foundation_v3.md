@@ -367,7 +367,8 @@ These decisions are **accepted** for implementation. Revisit one only if the pro
 | Topic | Decision |
 |---|---|
 | Quality floor for target-size compression | JPEG/WebP quality **40**. Below that, stop and offer: resize, switch format, or accept a larger file. |
-| Image-to-PDF page sizing | Each page is **sized to match its image** (fit-to-page). No A4/Letter, margin or orientation controls in the MVP. |
+| Image-to-PDF page sizing | Each page is **sized to match its image** (fit-to-page). No A4/Letter, margin or orientation controls in the MVP. Size = pixels × 72 ÷ DPI, using the image's own DPI (JPEG JFIF, PNG pHYs) or **96** when it has none, kept within 3–14,400 pt. |
+| Image-to-PDF inputs and naming | JPEG, PNG **and WebP** (lossless WebP stored losslessly; lossy WebP as JPEG q92). Default name **`<first image's name>.pdf`** next to the first image, editable. |
 | Password-protected PDFs | **Rejected in the MVP** with a clear `PdfEncrypted` message, in all PDF tools. Exception: PDFs that open without a password (owner-password only) are processed if `lopdf` can load them with an empty password; otherwise they're rejected too. |
 | Minimum OS versions | **Windows 10 (version 1809+) and Windows 11, x64**; **macOS 11 Big Sur+**, Apple Silicon and Intel. Set `bundle.macOS.minimumSystemVersion = "11.0"` in `tauri.conf.json`. |
 | File paths in history | **Stored locally**, needed to open output locations and detect moved or deleted files. Never logged or sent anywhere, and removed by **Clear history**. The privacy screen explains this. |
@@ -410,7 +411,7 @@ Don't treat PNG "quality" as equivalent to JPEG quality. A PNG target uses lossl
 | Organize pages (reorder + remove) | `lopdf`: rewrite the page tree with the kept pages in the new order, then delete everything only removed pages used (details in §8.1) |
 | Compress — structural | `lopdf`: remove unused objects, Flate-compress uncompressed streams, use object streams |
 | Compress — images | Find image XObjects (DCTDecode/FlateDecode), decode, downsample with `fast_image_resize`, re-encode with `mozjpeg`, replace the stream **only if the new one is smaller** |
-| Image-to-PDF | `lopdf`: JPEG as a DCTDecode stream (no re-encode); PNG as Flate with SMask for alpha; page sized to fit the image |
+| Image-to-PDF | `lopdf`: JPEG as a DCTDecode stream (no re-encode; EXIF/XMP/IPTC/comment segments removed; EXIF orientation applied by the page's transformation matrix); PNG as Flate with SMask for alpha; page sized to fit the image. Details: `docs/image-tools.md` §6 |
 | Preview | `pdfium-render`: render visible pages only, at display resolution, on a dedicated thread |
 
 **Notes:**

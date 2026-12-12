@@ -4,13 +4,14 @@ import type { SelectedFile } from "../../bindings";
 import { Page } from "../../components/Page";
 import { CompressImage } from "./compress/CompressImage";
 import { ResizeImage } from "./resize/ResizeImage";
+import { ImagesToPdf } from "./to-pdf/ImagesToPdf";
 
 type Tool = "compress" | "resize" | "toPdf";
 
 const TOOLS: { id: Tool; available: boolean }[] = [
   { id: "compress", available: true },
   { id: "resize", available: true },
-  { id: "toPdf", available: false },
+  { id: "toPdf", available: true },
 ];
 
 const AVAILABLE = TOOLS.filter((tool) => tool.available).map((tool) => tool.id);
@@ -64,6 +65,7 @@ export default function ImageToolsPage() {
       <div role="tabpanel" id={panelId} aria-labelledby={tabId(view.tool)}>
         {view.tool === "compress" && <CompressImage key={view.handoff?.path} initialFile={view.handoff} />}
         {view.tool === "resize" && <ResizeImage onCompress={(file) => setView({ tool: "compress", handoff: file })} />}
+        {view.tool === "toPdf" && <ImagesToPdf />}
       </div>
     </Page>
   );
